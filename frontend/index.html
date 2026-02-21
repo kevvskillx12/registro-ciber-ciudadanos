@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registro - Ciber Ciudadanos</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* Barra de fuerza de contraseña */
+.password-strength {
+  margin-top: 10px;
+}
+
+.strength-bar {
+  height: 8px;
+  width: 100%;
+  background: #1f2937;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.strength-fill {
+  height: 100%;
+  width: 0%;
+  transition: 0.3s ease;
+}
+
+.strength-text {
+  font-size: 12px;
+  margin-top: 5px;
+  font-weight: 600;
+}
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #111827, #0f172a);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #e2e8f0;
+    }
+
+    .card {
+      background: #0b1220;
+      width: 420px;
+      padding: 35px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+    }
+
+    .header {
+      margin-bottom: 25px;
+    }
+
+    .header h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      display: block;
+      margin: 18px 0 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #1f2937;
+      background: #111827;
+      color: #e2e8f0;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    input:focus {
+      outline: none;
+      border: 1px solid #2563eb;
+      box-shadow: 0 0 0 2px rgba(37,99,235,0.3);
+    }
+
+    .requirements {
+      font-size: 12px;
+      margin-top: 8px;
+      color: #94a3b8;
+    }
+
+    .captcha-box {
+      background: #111827;
+      padding: 15px;
+      border-radius: 12px;
+      margin-top: 10px;
+      border: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .captcha-box span {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      background: linear-gradient(90deg, #1e40af, #2563eb);
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:disabled {
+      background: #1f2937;
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    button:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .error {
+      margin-top: 10px;
+      color: #f87171;
+      font-size: 13px;
+    }
+
+    .footer {
+      margin-top: 25px;
+      font-size: 12px;
+      text-align: center;
+      color: #64748b;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="app" class="card">
+  <div class="header">
+    <h2>REGISTRO</h2>
+    <p>Sistema de Ciber-Ciudadanos</p>
+  </div>
+
+  <form @submit.prevent="registrar">
+
+    <label>USERNAME</label>
+    <input type="text" v-model="username" required minlength="3">
+
+    <label>EMAIL</label>
+    <input type="email" v-model="email" required>
+
+    <label>CONTRASEÑA</label>
+    <input type="password" v-model="password" required minlength="8">
+    <div class="password-strength" v-if="password.length > 0">
+  <div class="strength-bar">
+    <div 
+      class="strength-fill"
+      :style="{ width: fuerza.width, background: fuerza.color }">
+    </div>
+  </div>
+  <div class="strength-text" :style="{ color: fuerza.color }">
+    Seguridad: {{ fuerza.texto }}
+  </div>
+</div>
+
+    <div class="requirements">
+      • Mínimo 8 caracteres<br>
+      • Una letra mayúscula<br>
+      • Un número
+    </div>
+
+    <label>CONFIRMAR CONTRASEÑA</label>
+    <input type="password" v-model="confirmPassword" required minlength="8">
+
+    <label>VERIFICACIÓN HUMANA</label>
+
+    <div class="captcha-box">
+      <span>{{ preguntaCaptcha }}</span>
+      <button type="button" @click="obtenerCaptcha">↻</button>
+    </div>
+
+    <input type="number" v-model="captchaRespuesta"
+      placeholder="Tu respuesta"
+      required>
+
+    <p class="error">{{ error }}</p>
+
+    <button :disabled="!formValido">
+      REGISTRARSE
+    </button>
+
+  </form>
+
+  <div class="footer">
+    TODOS LOS CAMPOS SON OBLIGATORIOS
+  </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+
+createApp({
+  data() {
+    return {
+      username: "",
+      email: "",
+      password: "",
+      confirmPassword: "",
+      captchaId: "",
+      preguntaCaptcha: "",
+      captchaRespuesta: "",
+      error: ""
+    };
+  },
+  computed: {
+    formValido() {
+      const regex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+      return (
+        this.username.length >= 3 &&
+        this.email.includes("@") &&
+        regex.test(this.password) &&
+        this.password === this.confirmPassword &&
+        this.captchaRespuesta !== ""
+      );
+    },
+    fuerza() {
+      const password = this.password;
+      let width = 0;
+      let color = "#f87171";
+      let texto = "Débil";
+
+      if (password.length >= 8) {
+        width += 25;
+        texto = "Aceptable";
+        color = "#fbbf24";
+      }
+
+      if (/[A-Z]/.test(password)) {
+        width += 25;
+        texto = "Buena";
+        color = "#34d399";
+      }
+
+      if (/\d/.test(password)) {
+        width += 25;
+        texto = "Muy Buena";
+        color = "#0ea5e9";
+      }
+
+      if (password.length >= 12) {
+        width += 25;
+        texto = "Excelente";
+        color = "#8b5cf6";
+      }
+
+      return { width: `${width}%`, color, texto };
+    }
+  },
+  
+  methods: {
+    async obtenerCaptcha() {
+      const res = await fetch("http://localhost:3000/api/captcha");
+      const data = await res.json();
+      this.captchaId = data.captchaId;
+      this.preguntaCaptcha = data.pregunta;
+    },
+    async registrar() {
+      this.error = "";
+
+      const res = await fetch("http://localhost:3000/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: this.username,
+          email: this.email,
+          password: this.password,
+          confirmPassword: this.confirmPassword,
+          captchaId: this.captchaId,
+          captchaRespuesta: this.captchaRespuesta
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        this.error = data.mensaje;
+        this.obtenerCaptcha();
+      } else {
+        alert(data.mensaje);
+        this.username = "";
+        this.email = "";
+        this.password = "";
+        this.confirmPassword = "";
+        this.captchaRespuesta = "";
+        this.obtenerCaptcha();
+      }
+    }
+  },
+  mounted() {
+    this.obtenerCaptcha();
+  }
+}).mount("#app");
+</script>
+
+</body>
+</html>
